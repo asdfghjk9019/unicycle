@@ -1,3 +1,10 @@
+--[[
+this script is client side of a unicycle
+the vehicle is controled with the mouse
+this also showcaes the physics of the unicycle and going upside down is possible
+]]
+
+
 local contextActionService = game:GetService("ContextActionService")
 local userInputService = game:GetService("UserInputService")
 local collectionService = game:GetService("CollectionService")
@@ -9,6 +16,8 @@ local character = script.Parent
 local humanoid = character:WaitForChild("Humanoid")
 
 local mouse = player:GetMouse()
+
+--get the roblox vehicle controller because we are making a custom steering
 local vehicleController = require(player.PlayerScripts.PlayerModule.ControlModule.VehicleController).new(Enum.ContextActionPriority.Low.Value)
 
 local isTouch = false
@@ -49,6 +58,7 @@ local cylindricalBack = primary.CylindricalBack
 
 local groundCFrame = CFrame.new()
 
+--colone character joints depending on the value (player in vehicle or not)
 function setClonedJoints(value)
 	if not character.RightUpperLeg:FindFirstChild("RightShoulderClone") then return end
 	local rightShoulder = character:WaitForChild("RightUpperLeg"):WaitForChild("RightHip")
@@ -83,6 +93,7 @@ function setClonedJoints(value)
 	leftElbow.Enabled = value
 	leftWrist.Enabled = value
 	
+	--destroy the clones if not in vehicle
 	if not value then
 		rightShoulder:Destroy()
 		rightElbow:Destroy()
@@ -98,6 +109,7 @@ seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 	model.PrimaryPart.AssemblyLinearVelocity = Vector3.new()
 	model.PrimaryPart.AssemblyAngularVelocity = Vector3.new()
 
+	--reset the forces the control the vehicle
 	vectorForce.Force = Vector3.new(0, 0, 0)
 	cylindricalBack.MotorMaxTorque = 0
 	cylindricalBack.AngularVelocity = 0
@@ -117,6 +129,7 @@ local radiusOfDeadZone = 1
 local radiusOfMaxSpeed = 350
 local mobileAccelration = 1.5
 
+--Set the moveVector based on the mouse position
 function doMove(direction)
 	local currentMoveVector = direction
 	
@@ -165,6 +178,7 @@ function update(dt)
 	local upperCFrame = primary.CFrame
 	local lowerCFrame = upperCFrame * CFrame.new(0, -10, 0)
 	
+	--get the cframe of the ground so you can go upside down
 	local raycastResult = workspace:Raycast(upperCFrame.Position, lowerCFrame.Position - upperCFrame.Position, raycastInfo)
 	if raycastResult then
 		groundCFrame = alignUpVector(CFrame.new(raycastResult.Position), raycastResult.Normal)
@@ -172,6 +186,7 @@ function update(dt)
 		groundCFrame = game.Workspace.Baseplate.CFrame
 	end
 	
+	--cancel out the gravity based on the mass on the vehicle
 	local mass = (primary.Mass + model.Wheel.Mass)
 	antiGravity.Force = Vector3.new(0, 196.2 * mass, 0)
 	gravity.Force = Vector3.new(0, -196.2 * mass, 0)
@@ -183,6 +198,7 @@ function update(dt)
 	steer += (steerGoal - steer) * math.min(dt * seat.TurnSpeed, 1)
 	
 	saved += (steer)/25
+	--apply the rotation to the vehicle
 	rotationAttachment.CFrame = CFrame.Angles(0, saved, math.rad(-seat.SteerFloat * 15))
 	
 	local throttleGoal = seat.ThrottleFloat
@@ -198,9 +214,11 @@ function update(dt)
 		speed *= mobileAccelration
 	end
 
+	--apply rotation to the wheel
 	cylindricalBack.MotorMaxTorque = seat.Torque
 	cylindricalBack.AngularVelocity = speed
 	
+	--based on spped control the field of view
 	game.Workspace.CurrentCamera.FieldOfView = 70 * math.clamp(speed/25, 1, 2)
 	game.Workspace.CurrentCamera.CFrame = primary.CFrame * CFrame.new(0, 8, 12)
 end
